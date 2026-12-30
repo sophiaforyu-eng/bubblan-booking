@@ -262,6 +262,10 @@
       cursor: default;
     }
 
+    .night-policy, #nightSummary {font-size:15px;line-height:1.6;color:#654c73;margin:0 0 12px;}
+    #nightSummary {font-weight:700;}
+    .night-rate {font-size:14px;line-height:1.4;font-weight:600;}
+    .time-slot:not(.selected) .night-rate {color:#724b26;}
     .slot-time {
       font-size: 16px;
       font-weight: 700;
@@ -499,6 +503,7 @@
         選擇預約時間
       </div>
 
+      <p class="night-policy">21:00 起只提供<strong>水油平衡護理</strong>。<br>夜間總價 <strong>NT$2,500</strong>，約 70–80 分鐘。</p>
       <div id="timeArea">
 
         <div class="time-placeholder">
@@ -556,6 +561,7 @@
 
     <div class="notice">
       <strong>預約提醒</strong>
+      <div id="nightSummary" aria-live="polite" hidden></div>
       當天預約請至少提前 3 小時。<br>
       送出預約申請不代表預約成功。<br>
       我們收到申請後，會再與美容師確認時間。<br>
@@ -608,6 +614,17 @@
 
   // Same-day rule uses the salon's clock, regardless of the phone's time zone.
   const leadHours = 3;
+  function nightRate(time) {
+    const [h, m] = time.split(':').map(Number);
+    const minutes = h * 60 + m;
+    return minutes >= 1260 ? '水油平衡護理 $2,500' : '';
+  }
+  function showNightRate(time) {
+    const summary = document.getElementById('nightSummary');
+    const fee = time && nightRate(time);
+    summary.hidden = !fee;
+    summary.textContent = fee ? '您選擇的 ' + time + ' 時段僅提供水油平衡護理，總價 NT$2,500。' : '';
+  }
   function taipeiDay(now) {
     return new Date(now + 8 * 3600000).toISOString().slice(0, 10);
   }
@@ -623,6 +640,7 @@
 
   function refreshExpiredSlot() {
     selectedTime = '';
+    showNightRate('');
     loadTimes(selectedDate);
     showMessage('當天預約請至少提前 3 小時。這個時段已無法預約，請重新選擇日期或時間。', 'error');
   }
@@ -1047,6 +1065,7 @@
   function selectDate(date) {
 
     selectedDate = date;
+    showNightRate('');
     selectedTime = '';
 
     renderCalendar();
@@ -1238,10 +1257,16 @@
 
           timeText.textContent =
             slot.time;
+          if (selectedTime === slot.time) button.classList.add('selected');
 
-          button.appendChild(
-            timeText
-          );
+          button.appendChild(timeText);
+          const fee = nightRate(slot.time);
+          if (fee) {
+            const label = document.createElement('span');
+            label.className = 'night-rate';
+            label.textContent = fee;
+            button.appendChild(label);
+          }
 
 
           button.onclick =
@@ -1448,6 +1473,7 @@
 
     if (!bookable(selectedDate, time)) return refreshExpiredSlot();
     selectedTime = time;
+    showNightRate(time);
 
 
     document
@@ -1615,6 +1641,7 @@
         '<br>' +
         '預約時間：' +
         result.time +
+        (nightRate(data.time) ? '<br>水油平衡護理｜夜間總價 NT$2,500' : '') +
         '<br><br>' +
         '我們正在幫您與美容師確認時間。' +
         '<br>' +
