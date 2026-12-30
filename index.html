@@ -426,6 +426,8 @@
         選擇預約日期
       </div>
 
+      <p style="margin:0 0 14px;color:#654c73;font-size:15px;line-height:1.65">當天預約請至少提前 3 小時。</p>
+
       <div class="calendar">
 
         <div class="calendar-header">
@@ -554,6 +556,7 @@
 
     <div class="notice">
       <strong>預約提醒</strong>
+      當天預約請至少提前 3 小時。<br>
       送出預約申請不代表預約成功。<br>
       我們收到申請後，會再與美容師確認時間。<br>
       待您收到「預約確認完成」通知後，才代表預約正式成立。
@@ -602,6 +605,27 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbw4V2qW3OqexcvIcmvnwnPpp_8XRuXlZHnbGzPSN16KLLh0sJEaalendBxETvQVwie-qw/exec';
 
   let lineIdToken = '';
+
+  // Same-day rule uses the salon's clock, regardless of the phone's time zone.
+  const leadHours = 3;
+  function taipeiDay(now) {
+    return new Date(now + 8 * 3600000).toISOString().slice(0, 10);
+  }
+
+  function bookable(date, time, now = Date.now()) {
+    const today = taipeiDay(now);
+    if (date !== today) return date > today;
+    const parts = /^([0-9]{1,2}):([0-5][0-9])(?::00)?$/.exec(String(time).trim());
+    if (!parts || Number(parts[1]) > 23) return false;
+    const start = Date.parse(date + 'T' + parts[1].padStart(2, '0') + ':' + parts[2] + ':00+08:00');
+    return start >= now + leadHours * 3600000;
+  }
+
+  function refreshExpiredSlot() {
+    selectedTime = '';
+    loadTimes(selectedDate);
+    showMessage('當天預約請至少提前 3 小時。這個時段已無法預約，請重新選擇日期或時間。', 'error');
+  }
 
   document.addEventListener(
     'DOMContentLoaded',
@@ -885,14 +909,7 @@
     }
 
 
-    const today = new Date();
-
-    const todayKey =
-      dateKey(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate()
-      );
+    const todayKey = taipeiDay(Date.now());
 
 
     for (
@@ -1107,6 +1124,7 @@
         );
       }
 
+      if (date !== selectedDate) return;
       const slots =
         data.slots || [];
 
@@ -1117,7 +1135,7 @@
 
           area.innerHTML =
             '<div class="time-placeholder">' +
-            '當日目前無可預約時段' +
+            '當日目前無可預約時段，請改選其他日期。' +
             '</div>';
 
           return;
@@ -1162,7 +1180,7 @@
             })
             .filter(function (slot) {
 
-              if (!slot.time) {
+              if (!slot.time || !bookable(date, slot.time)) {
                 return false;
               }
 
@@ -1189,7 +1207,7 @@
 
           area.innerHTML =
             '<div class="time-placeholder">' +
-            '當日目前無可預約時段' +
+            '當日目前無可預約時段，請改選其他日期。' +
             '</div>';
 
           return;
@@ -1404,6 +1422,7 @@
 
     } catch (error) {
 
+      if (date !== selectedDate) return;
       console.error(
         '時段載入失敗：',
         error
@@ -1427,6 +1446,7 @@
     button
   ) {
 
+    if (!bookable(selectedDate, time)) return refreshExpiredSlot();
     selectedTime = time;
 
 
@@ -1484,6 +1504,8 @@
 
       return;
     }
+
+    if (!bookable(selectedDate, selectedTime)) return refreshExpiredSlot();
 
     if (!name) {
 
