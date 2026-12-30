@@ -405,7 +405,7 @@
         min-height: 38px;
       }
     }
-  </style>
+ #depositDetails{color:#503b65;background:linear-gradient(115deg,#f6f0fc,#fcf9ff);border:1px solid #e6d8ef;border-radius:18px;padding:16px;margin:0 0 22px;font-size:15px;line-height:1.7;text-wrap:pretty}#depositDetails h3,#depositDetails p{margin:0 0 6px}#depositDetails summary{padding:10px 0 2px;border-top:1px solid #dfd2e6;color:#664085;font-weight:700;cursor:pointer}.amounts{display:flex;justify-content:space-between;gap:4px;text-align:center;background:white;padding:11px 4px;margin:12px 0;border-radius:12px}.amounts span{flex:1;font-size:13px}.amounts b{display:block;font-size:clamp(16px,4.3vw,20px)}.amounts span+span{border-left:1px solid #ede1f3}.amounts span:nth-child(2){color:#7644a0} </style>
 
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
@@ -503,7 +503,7 @@
         選擇預約時間
       </div>
 
-      <p class="night-policy">21:00 起只提供<strong>水油平衡護理</strong>。<br>夜間總價 <strong>NT$2,500</strong>，約 90 分鐘。</p>
+      <p class="night-policy">日間男女皆可預約，免訂金。<br><strong>21:00 起限女性預約</strong>，僅提供水油平衡護理，總價 $2,500，含訂金 $500。</p>
       <div id="timeArea">
 
         <div class="time-placeholder">
@@ -515,7 +515,8 @@
     </div>
 
 
-    <!-- 3. 客戶資料 -->
+    <section id="depositDetails" hidden><h3>夜間水油平衡護理</h3><p><strong>限女性預約</strong>｜約 90 分鐘，不集點</p><div class="amounts"><span>總價<b>$2,500</b></span><span>預付訂金<b>$500</b></span><span>到店再付<b>$2,000</b></span></div><p>訂金當次全額折抵。確認時段後，我們會透過官方 LINE 提供虛擬帳號。請匯入 $500 訂金，款項入帳後，夜間預約才成立。</p><details><summary>取消、改期與退款</summary><p>如需取消或改期，請儘早透過官方 LINE 通知我們。若臨時無法到店，雙方可協議保留訂金，供下次消費折抵。</p><p>若因未依約到店而產生額外必要費用，本館保留依法請求相關費用的權利。退款依相關法令辦理。</p></details></section>
+<!-- 3. 客戶資料 -->
     <div class="section">
 
       <div class="section-title">
@@ -565,7 +566,7 @@
       當天預約請至少提前 3 小時。<br>
       送出預約申請不代表預約成功。<br>
       我們收到申請後，會再與美容師確認時間。<br>
-      待您收到「預約確認完成」通知後，才代表預約正式成立。
+      日間以店家回覆確認為準。夜間訂金入帳後，預約才成立。
     </div>
 
 
@@ -617,13 +618,18 @@
   function nightRate(time) {
     const [h, m] = time.split(':').map(Number);
     const minutes = h * 60 + m;
-    return minutes >= 1260 ? '水油平衡護理 $2,500' : '';
+    return minutes >= 1260 ? '限女性 $2,500' : '';
   }
   function showNightRate(time) {
     const summary = document.getElementById('nightSummary');
     const fee = time && nightRate(time);
     summary.hidden = !fee;
-    summary.textContent = fee ? '您選擇的 ' + time + ' 時段僅提供水油平衡護理，總價 NT$2,500。' : '';
+    const panel = document.getElementById('depositDetails');
+    panel.hidden = !fee;
+    if (!fee) panel.querySelector('details').open=false;
+    document.getElementById('message').textContent = '';
+    document.getElementById('message').className='message';
+    summary.textContent = fee ? '您選擇的 ' + time + ' 水油平衡護理限女性預約，總價 $2,500。訂金 $500 當次全額折抵，到店再付 $2,000。' : '';
   }
   function taipeiDay(now) {
     return new Date(now + 8 * 3600000).toISOString().slice(0, 10);
@@ -1641,11 +1647,11 @@
         '<br>' +
         '預約時間：' +
         result.time +
-        (nightRate(data.time) ? '<br>水油平衡護理｜夜間總價 NT$2,500' : '') +
+        (nightRate(data.time) ? '<br>水油平衡護理（限女性）｜夜間總價 $2,500<br>訂金 $500 當次全額折抵，到店再付 $2,000。' : '') +
         '<br><br>' +
         '我們正在幫您與美容師確認時間。' +
         '<br>' +
-        '待收到「預約確認完成」通知後，才代表預約正式成立。',
+        (nightRate(data.time) ? '確認時段後，我們會透過官方 LINE 提供虛擬帳號。請匯入 $500 訂金，款項入帳後，夜間預約才成立。' : '日間免訂金，收到店家確認後，預約才成立。'),
         'success'
       );
 
